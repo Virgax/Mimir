@@ -4,8 +4,11 @@ Mimir reads Victor's Plaud recordings, transcripts and summaries through Plaud's
 MCP server (ADR 0011). It cannot record, edit or delete anything in Plaud.
 
 ## Before you start
-- Victor's Plaud plan must include developer/MCP access (reported to need Pro or Unlimited;
-  confirm in Plaud's docs).
+- Plan: Unlimited, team workspace (confirmed). On a team plan, a workspace admin may have to
+  allow MCP / third-party app access before Victor can approve Mimir.
+- Mimir signs in as Victor, so it sees exactly what Victor sees in Plaud, including recordings
+  teammates have shared with him. To limit it to his own recordings, set `allow_tools` to the
+  tools that read his own files, or give the agents a `data_scope` (e.g. "only my recordings").
 - Find Plaud's MCP server URL in Plaud's MCP documentation (docs.plaud.ai, "MCP").
 
 ## Setup (once, on the PC that runs Mimir)
