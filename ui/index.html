@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mimir</title>
+  <link rel="stylesheet" href="/ui/style.css">
+  <script src="/ui/app.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div class="brand">Mimir</div>
+    <nav class="tabs" role="tablist">
+      <button data-tab="chat" class="active" data-i18n="tab.chat">Chat</button>
+      <button data-tab="approvals"><span data-i18n="tab.approvals">Approvals</span>
+        <span class="badge hidden" id="approval-count"></span></button>
+      <button data-tab="agents" data-i18n="tab.agents">Agents</button>
+      <button data-tab="activity" data-i18n="tab.activity">Activity</button>
+      <button data-tab="audit" data-i18n="tab.audit">Audit log</button>
+    </nav>
+    <div class="lang">
+      <button data-lang="en">EN</button><button data-lang="fr">FR</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="tab-chat" class="tab active">
+      <div id="trust-prompts"></div>
+      <div id="messages" aria-live="polite"></div>
+      <form id="composer">
+        <textarea id="input" rows="2" data-i18n-placeholder="chat.placeholder"
+                  placeholder="Ask Mimir…"></textarea>
+        <div class="composer-actions">
+          <button type="button" id="forget" class="ghost" data-i18n="chat.forget">Forget this conversation</button>
+          <button type="submit" id="send" data-i18n="chat.send">Send</button>
+        </div>
+      </form>
+    </section>
+
+    <section id="tab-approvals" class="tab">
+      <h2 data-i18n="approvals.title">Waiting for your approval</h2>
+      <div id="approval-list"></div>
+      <h2 data-i18n="trust.title">What Mimir may do without asking</h2>
+      <p class="muted" data-i18n="trust.help">Mimir asks to be trusted with an action after you have approved it 3 times. Deleting and overwriting always need your approval.</p>
+      <div id="trust-list"></div>
+    </section>
+
+    <section id="tab-agents" class="tab">
+      <h2 data-i18n="agents.title">Your agents</h2>
+      <p class="muted" data-i18n="agents.help">Ask Mimir in the chat to create an agent, for example: "Every Friday at 9, summarise supplier invoices."</p>
+      <div id="agent-list"></div>
+    </section>
+
+    <section id="tab-activity" class="tab">
+      <h2 data-i18n="activity.title">Recent runs</h2>
+      <div id="run-list"></div>
+    </section>
+
+    <section id="tab-audit" class="tab">
+      <h2 data-i18n="audit.title">Audit log</h2>
+      <p id="chain-status" class="muted"></p>
+      <table class="audit"><thead><tr>
+        <th>#</th><th data-i18n="audit.time">Time</th><th data-i18n="audit.actor">Who</th>
+        <th data-i18n="audit.action">Action</th><th data-i18n="audit.target">Target</th>
+        <th data-i18n="audit.outcome">Outcome</th></tr></thead>
+        <tbody id="audit-rows"></tbody></table>
+    </section>
+  </main>
+  <div id="toast" class="toast hidden"></div>
+</body>
+</html>
