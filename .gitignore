@@ -1,0 +1,22 @@
+# Python / tooling
+.venv/
+__pycache__/
+*.py[cod]
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+dist/
+build/
+*.egg-info/
+
+# Never commit user data, config or secrets (spec section 2.5)
+*.db
+*.db-wal
+*.db-shm
+config.toml
+.env
+.env.*
+*.token
+*.pem
+token_cache*
+evals/results/
