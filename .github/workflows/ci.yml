@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - run: uv sync --frozen
+      - run: uv run ruff check src tests scripts evals
+      - run: uv run mypy
+      - run: uv run pytest
+
+  # Native Windows on Arm, the production platform. GitHub's Arm64 Windows runners may need
+  # a paid plan for private repositories; drop this job if it cannot be scheduled.
+  test-windows-arm64:
+    runs-on: windows-11-arm
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - run: uv sync --frozen --extra microsoft --extra windows
+      - run: uv run python -c "import sysconfig; p = sysconfig.get_platform(); print(p); assert p == 'win-arm64', p"
+      - run: uv run pytest
+      - run: uv run python scripts/inventory.py
+
+  dependencies:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Every production dependency has a Windows Arm64 wheel; no telemetry packages
+        run: uv run python scripts/check_dependencies.py
+      - name: No secrets or real identifiers committed
+        run: uv run python scripts/check_no_user_data.py
