@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Agent Skills (SKILL.md) support: bundled, installed and user skills, loaded on demand;
+  `skills.create` with confirmation; four starter skills (ADR 0012).
 - Plaud integration through a generic remote-MCP connector: OAuth with PKCE and dynamic
   client registration, Streamable HTTP, all through the allowlist (ADR 0011).
 - `mimir connect <name>`, connector status in `mimir doctor` and `/api/connectors`.

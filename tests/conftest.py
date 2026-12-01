@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import pathlib
 from collections.abc import AsyncIterator, Callable
 from typing import Any
 
@@ -66,6 +67,12 @@ def _reply(content: str, tool_calls: list[dict[str, Any]] | None = None) -> http
         "choices": [{"index": 0, "message": message,
                      "finish_reason": "tool_calls" if tool_calls else "stop"}],
     })
+
+
+@pytest.fixture(autouse=True)
+def _isolated_home(tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Every test gets its own empty data folder (user skills, config)."""
+    monkeypatch.setenv("MIMIR_HOME", str(tmp_path / "home"))
 
 
 @pytest.fixture

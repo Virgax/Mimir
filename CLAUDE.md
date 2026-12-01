@@ -26,6 +26,8 @@ Decisions: `docs/adr/`. Read the relevant ADR before changing an area.
   `mimir/i18n.py` (Python) or `STRINGS` in `ui/app.js`, in both languages.
 - Mimir announces its plan before doing anything beyond reading ("call out before tasks").
 - Agents are data (`AgentDefinition`), not code (ADR 0007). Background agents never act.
+- Skills are trusted instructions (ADR 0012): only the operator or a confirmed user request
+  adds them; bundled skills in `skills/` must stay generic (no user data).
 - Every dependency needs a native win_arm64 wheel or must be pure Python (ADR 0002).
 - OS-specific code stays behind interfaces in `mimir/platform/`.
 

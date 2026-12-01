@@ -28,7 +28,7 @@ jobs:
         run: |
           mkdir -p dist
           git archive --format=zip --prefix="Mimir-$VERSION/" -o "dist/Mimir-$VERSION.zip" HEAD \
-            pyproject.toml uv.lock README.md src ui installer scripts docs evals
+            pyproject.toml uv.lock README.md src ui skills installer scripts docs evals
           (cd dist && sha256sum "Mimir-$VERSION.zip" > "Mimir-$VERSION.zip.sha256")
       - name: Publish release
         env:

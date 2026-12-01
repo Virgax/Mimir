@@ -23,6 +23,7 @@ from mimir.runtime import prompts
 from mimir.runtime.approvals import ApprovalPolicy, Decision
 from mimir.runtime.audit import AuditLog
 from mimir.runtime.tools import Tier, Tool, ToolArgumentError, ToolContext, ToolRegistry
+from mimir.skills.library import SkillLibrary
 
 EventType = Literal["plan", "message", "tool", "approval", "trust", "stopped", "error"]
 Trigger = Literal["user", "schedule", "orchestrator"]
@@ -88,6 +89,7 @@ class Runner:
         max_subagent_depth: int = 1,
         default_language: i18n.Lang = "en",
         timezone: str = "UTC",
+        skills: SkillLibrary | None = None,
     ) -> None:
         self.db = db
         self.gateway = gateway
@@ -100,6 +102,7 @@ class Runner:
         self.max_subagent_depth = max_subagent_depth
         self.default_language = default_language
         self.timezone = timezone
+        self.skills = skills
         # One local GPU: runs queue rather than compete. Sub-agent runs reuse the
         # parent's slot, so they do not take the semaphore again.
         self._slots = asyncio.Semaphore(max_concurrent_runs)
@@ -123,10 +126,15 @@ class Runner:
             else self.default_language)
         run_id = uuid.uuid4().hex
         unattended = trigger == "schedule"
+        system = prompts.system_prompt(agent.name, agent.goal, lang, self._now_local(),
+                                       agent.data_scope)
+        if self.skills is not None and "skills.load" in self.registry.expand(agent.tools):
+            index = self.skills.index_text(agent.skills)
+            if index:
+                system += "\n\n" + index
         state = _State(
             messages=[
-                {"role": "system", "content": prompts.system_prompt(
-                    agent.name, agent.goal, lang, self._now_local(), agent.data_scope)},
+                {"role": "system", "content": system},
                 *(history or []),
                 {"role": "user", "content": task},
             ],

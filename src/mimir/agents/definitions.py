@@ -70,6 +70,8 @@ class AgentDefinition(BaseModel):
     language: Literal["en", "fr"] | None = None  # None: the user's default
     # Background agents (triage, extraction) must never act: spec section 11.
     background: bool = False
+    # Skills this agent may use; "*" means all (ADR 0012).
+    skills: list[str] = Field(default_factory=lambda: ["*"], max_length=50)
 
     @field_validator("id")
     @classmethod
@@ -101,7 +103,8 @@ def builtin_definitions() -> list[AgentDefinition]:
                 "Delegate to an existing agent with agents.run when it fits the request."
             ),
             tools=["system.time", "agents.list", "agents.run", "agents.create",
-                   "agents.update", "agents.delete", "trust.request", "plaud.*"],
+                   "agents.update", "agents.delete", "trust.request", "plaud.*",
+                   "skills.*"],
             max_tier=Tier.ACT,
             model_role="agent",
         ),
@@ -113,7 +116,7 @@ def builtin_definitions() -> list[AgentDefinition]:
                 "waiting on him, what changed overnight. Readable in two minutes and suitable "
                 "to be read aloud. Cite every item."
             ),
-            tools=["system.time"],
+            tools=["system.time", "skills.load", "skills.read_file"],
             max_tier=Tier.READ,
             output="brief",
             schedule=Schedule(cron="30 6 * * 1-5"),
@@ -126,7 +129,7 @@ def builtin_definitions() -> list[AgentDefinition]:
                 "Sort new mail into 'needs you', 'draft ready' or 'FYI', each with a "
                 "one-line reason."
             ),
-            tools=["system.time"],
+            tools=["system.time", "skills.load", "skills.read_file"],
             max_tier=Tier.DRAFT,
             schedule=Schedule(cron="*/30 7-20 * * 1-5"),
             model_role="classifier",
@@ -139,7 +142,7 @@ def builtin_definitions() -> list[AgentDefinition]:
                 "Find promises the user made and promises owed to him in mail, chats and "
                 "transcripts. Record who, what, due date and source. Remind before due dates."
             ),
-            tools=["system.time", "plaud.*"],
+            tools=["system.time", "plaud.*", "skills.load", "skills.read_file"],
             max_tier=Tier.DRAFT,
             schedule=Schedule(cron="0 */2 * * *"),
             model_role="classifier",
@@ -152,7 +155,7 @@ def builtin_definitions() -> list[AgentDefinition]:
                 "Shortly before each meeting, gather context: attendees, last decisions, open "
                 "items and relevant files. Cite every item."
             ),
-            tools=["system.time", "plaud.*"],
+            tools=["system.time", "plaud.*", "skills.load", "skills.read_file"],
             max_tier=Tier.READ,
             schedule=Schedule(cron="*/15 7-19 * * 1-5"),
             background=True,

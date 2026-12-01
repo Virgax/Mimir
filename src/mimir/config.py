@@ -155,6 +155,12 @@ class ConnectorsConfig(_Strict):
         return value
 
 
+class SkillsConfig(_Strict):
+    enabled: bool = True
+    # Further folders of skills installed by the operator (absolute paths).
+    extra_dirs: list[str] = Field(default_factory=list)
+
+
 class MimirConfig(_Strict):
     service: ServiceConfig = Field(default_factory=ServiceConfig)
     language: LanguageConfig = Field(default_factory=LanguageConfig)
@@ -163,6 +169,7 @@ class MimirConfig(_Strict):
     models: ModelsConfig = Field(default_factory=ModelsConfig)
     runtime: RuntimeConfig = Field(default_factory=RuntimeConfig)
     connectors: ConnectorsConfig = Field(default_factory=ConnectorsConfig)
+    skills: SkillsConfig = Field(default_factory=SkillsConfig)
 
 
 def load(path: Path | None = None) -> MimirConfig:

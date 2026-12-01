@@ -97,6 +97,17 @@ def run_checks(config_file: Path | None = None, db_path: Path | None = None) -> 
         checks.append(Check("database", "warn", f"{db_file} not created yet (starts on first run)"))
 
     checks.extend(asyncio.run(_model_checks(cfg)))
+    if cfg.skills.enabled:
+        from mimir.skills.library import SkillLibrary
+
+        lib = SkillLibrary([("bundled", paths.bundled_skills_dir()),
+                            *[("extra", Path(d)) for d in cfg.skills.extra_dirs],
+                            ("user", paths.user_skills_dir())])
+        names = ", ".join(s.name for s in lib.all())
+        checks.append(Check("skills", "warn" if lib.errors else "ok",
+                            f"{len(lib.all())} loaded ({names})"
+                            + (f"; could not load: {', '.join(lib.errors)}" if lib.errors
+                               else "")))
     for name, ccfg in cfg.connectors.mcp.items():
         host = urlparse(ccfg.url).hostname or ""
         if host not in cfg.network.all_hosts():

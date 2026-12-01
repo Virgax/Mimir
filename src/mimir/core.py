@@ -5,6 +5,7 @@ from __future__ import annotations
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -23,6 +24,8 @@ from mimir.runtime.approvals import ApprovalPolicy
 from mimir.runtime.audit import AuditLog
 from mimir.runtime.runner import Runner, RunOutcome
 from mimir.runtime.tools import Tool, ToolRegistry
+from mimir.skills.library import SkillLibrary, Source
+from mimir.skills.tools import build_skill_tools
 
 HISTORY_TURNS = 12
 
@@ -46,6 +49,8 @@ class Mimir:
         extra_tools: list[Tool] | None = None,
         credential_store: CredentialStore | None = None,
         connector_transport: httpx.AsyncBaseTransport | None = None,
+        skill_folders: list[tuple[Source, Path]] | None = None,
+        user_skills_dir: Path | None = None,
     ) -> None:
         self.cfg = cfg
         self.db = Database(db_path or str(paths.database_path()))
@@ -60,6 +65,17 @@ class Mimir:
                                      timezone=cfg.user.timezone,
                                      on_agents_changed=self.scheduler.sync):
             self.registry.register(tool)
+        self.skills: SkillLibrary | None = None
+        if cfg.skills.enabled:
+            user_dir = user_skills_dir or paths.user_skills_dir()
+            folders: list[tuple[Source, Path]] = skill_folders if skill_folders is not None else [
+                ("bundled", paths.bundled_skills_dir()),
+                *[("extra", Path(d)) for d in cfg.skills.extra_dirs],
+                ("user", user_dir),
+            ]
+            self.skills = SkillLibrary(folders, user_dir=user_dir)
+            for tool in build_skill_tools(self.skills, self.agents):
+                self.registry.register(tool)
         for tool in extra_tools or []:
             self.registry.register(tool)
         self.runner = Runner(
@@ -69,6 +85,7 @@ class Mimir:
             max_concurrent_runs=cfg.runtime.max_concurrent_runs,
             max_subagent_depth=cfg.runtime.max_subagent_depth,
             default_language=cfg.language.default, timezone=cfg.user.timezone,
+            skills=self.skills,
         )
         self.agents.install_builtins()
         self.connectors: dict[str, McpConnector] = {}

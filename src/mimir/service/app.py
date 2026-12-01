@@ -216,6 +216,16 @@ def create_app(mimir: Mimir, token: str, *, start_scheduler: bool = True) -> Fas
         mimir.scheduler.sync()
         return {"status": "deleted"}
 
+    @app.get("/api/skills", dependencies=api)
+    async def skills() -> dict[str, Any]:
+        if mimir.skills is None:
+            return {"enabled": False, "skills": [], "errors": {}}
+        mimir.skills.reload()
+        return {"enabled": True, "errors": mimir.skills.errors, "skills": [
+            {"name": s.name, "description": s.description, "source": s.source,
+             "license": s.license, "has_scripts": s.has_scripts}
+            for s in mimir.skills.all()]}
+
     @app.get("/api/connectors", dependencies=api)
     async def connectors() -> dict[str, Any]:
         return mimir.connector_status

@@ -23,6 +23,10 @@ const STRINGS = {
     "agents.enable": "Turn on", "agents.disable": "Turn off", "agents.run": "Run now",
     "agents.delete": "Delete", "agents.next": "Next run", "agents.builtin": "built-in",
     "agents.off": "off", "agents.confirmDelete": "Delete this agent?",
+    "skills.title": "Skills",
+    "skills.help": "Reusable instructions Mimir and your agents follow, such as your email style or a memo template. Ask Mimir to create one: \"Save a skill for how I reply to suppliers.\"",
+    "skills.bundled": "included", "skills.user": "yours", "skills.extra": "installed",
+    "skills.scripts": "has scripts (not run yet)", "skills.invalid": "Could not load",
     "activity.title": "Recent runs", "audit.title": "Audit log", "audit.time": "Time",
     "audit.actor": "Who", "audit.action": "Action", "audit.target": "Target",
     "audit.outcome": "Outcome", "audit.ok": "The audit log is intact.",
@@ -49,6 +53,10 @@ const STRINGS = {
     "agents.enable": "Activer", "agents.disable": "Désactiver", "agents.run": "Lancer",
     "agents.delete": "Supprimer", "agents.next": "Prochaine exécution", "agents.builtin": "intégré",
     "agents.off": "désactivé", "agents.confirmDelete": "Supprimer cet agent ?",
+    "skills.title": "Compétences",
+    "skills.help": "Des consignes réutilisables que Mimir et vos agents suivent, comme votre style de courriel ou un modèle de note. Demandez à Mimir d'en créer une : « Enregistre une compétence pour mes réponses aux fournisseurs. »",
+    "skills.bundled": "incluse", "skills.user": "la vôtre", "skills.extra": "installée",
+    "skills.scripts": "contient des scripts (pas encore exécutés)", "skills.invalid": "Chargement impossible",
     "activity.title": "Exécutions récentes", "audit.title": "Journal d'audit",
     "audit.time": "Heure", "audit.actor": "Qui", "audit.action": "Action",
     "audit.target": "Cible", "audit.outcome": "Résultat",
@@ -296,6 +304,18 @@ async function refreshAgents() {
   }));
 }
 
+async function refreshSkills() {
+  const data = await api("GET", "/api/skills").catch(() => ({ skills: [], errors: {} }));
+  const cards = data.skills.map((s) => el("div", { class: "card" },
+    el("div", { class: "row" }, el("strong", {}, s.name),
+      el("span", {}, el("span", { class: "pill" }, t(`skills.${s.source}`)),
+        s.has_scripts ? el("span", { class: "pill" }, t("skills.scripts")) : null)),
+    el("div", { class: "muted" }, s.description)));
+  const errors = Object.entries(data.errors || {}).map(([k, v]) =>
+    el("div", { class: "warning" }, `${t("skills.invalid")}: ${k} — ${v}`));
+  document.getElementById("skill-list").replaceChildren(...cards, ...errors);
+}
+
 async function refreshRuns() {
   const runs = await api("GET", "/api/runs").catch(() => []);
   document.getElementById("run-list").replaceChildren(...runs.map((r) => el("div",
@@ -316,7 +336,8 @@ async function refreshAudit() {
 }
 
 const loaders = { approvals: () => { refreshApprovals(); refreshTrust(); },
-  agents: refreshAgents, activity: refreshRuns, audit: refreshAudit };
+  agents: () => { refreshAgents(); refreshSkills(); }, activity: refreshRuns,
+  audit: refreshAudit };
 
 function activate(tab) {
   document.querySelectorAll(".tabs button").forEach((b) =>

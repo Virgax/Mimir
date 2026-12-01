@@ -47,6 +47,8 @@ _DEFINITION_PROPS: dict[str, Any] = {
     "output": {"enum": ["chat", "brief", "file", "draft"]},
     "model_role": {"enum": ["agent", "fast", "classifier"]},
     "language": {"enum": ["en", "fr", None]},
+    "skills": {"type": "array", "items": {"type": "string"}, "maxItems": 50,
+               "description": "Skill names this agent may use; [\"*\"] for all"},
 }
 
 

@@ -32,6 +32,18 @@ def database_path() -> Path:
     return data_dir() / "mimir.db"
 
 
+def user_skills_dir() -> Path:
+    return data_dir() / "skills"
+
+
+def bundled_skills_dir() -> Path:
+    """Skills shipped with Mimir: the repo's skills/ in development, else the package copy."""
+    repo = Path(__file__).resolve().parents[2] / "skills"
+    if repo.is_dir():
+        return repo
+    return Path(__file__).resolve().parent / "_skills"
+
+
 def ensure_data_dir() -> Path:
     path = data_dir()
     path.mkdir(parents=True, exist_ok=True)
