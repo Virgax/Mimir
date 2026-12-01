@@ -82,7 +82,8 @@ def build_core_tools(
         ]
 
     def _validated(args: dict[str, Any]) -> AgentDefinition:
-        unknown = [n for n in args.get("tools", []) if registry.get(n) is None]
+        unknown = [n for n in args.get("tools", [])
+                   if not n.endswith(".*") and registry.get(n) is None]
         if unknown:
             raise ValueError(f"unknown tools: {unknown}. Available: {registry.names()}")
         try:

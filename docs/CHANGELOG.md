@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+- Plaud integration through a generic remote-MCP connector: OAuth with PKCE and dynamic
+  client registration, Streamable HTTP, all through the allowlist (ADR 0011).
+- `mimir connect <name>`, connector status in `mimir doctor` and `/api/connectors`.
+- Agents can name a whole connector's tools with `plaud.*`.
+
 ## 0.1.0 (phase 0)
 - Service on 127.0.0.1 with bearer token, Host/Origin checks, strict CSP.
 - Allowlisted HTTP client; telemetry kill switches; dependency and user-data checks in CI.

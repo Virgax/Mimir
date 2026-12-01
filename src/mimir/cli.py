@@ -68,6 +68,38 @@ def _cmd_inventory(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_connect(args: argparse.Namespace) -> int:
+    import asyncio
+
+    from mimir import config
+    from mimir.connectors.mcp.bridge import McpConnector
+    from mimir.net import allowlist
+    from mimir.platform.credentials import default_store
+
+    cfg = config.load()
+    ccfg = cfg.connectors.mcp.get(args.name)
+    if ccfg is None:
+        print(f"No connector {args.name!r} in config ([connectors.mcp.{args.name}]).")
+        return 1
+
+    async def run() -> int:
+        async with allowlist.make_async_client(allowlist.from_config(cfg), timeout=60) as http:
+            conn = McpConnector(args.name, ccfg, http, default_store())
+            if args.forget:
+                conn.tokens.forget()
+                print(f"{args.name}: sign-in removed from the credential store.")
+                return 0
+            try:
+                print(await conn.connect_interactive(open_browser=not args.no_browser))
+            except allowlist.HostNotAllowedError as exc:
+                print(f"Blocked: {exc.host} is not on the allowlist. If it belongs to "
+                      f"{args.name}, add it to [network] extra_hosts in config and retry.")
+                return 1
+            return 0
+
+    return asyncio.run(run())
+
+
 def _cmd_roles(args: argparse.Namespace) -> int:
     from mimir import config
 
@@ -96,6 +128,11 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("serve", help="run the service").set_defaults(func=_cmd_serve)
     sub.add_parser("open", help="open the web UI").set_defaults(func=_cmd_open)
     sub.add_parser("inventory", help="hardware report").set_defaults(func=_cmd_inventory)
+    connect_p = sub.add_parser("connect", help="sign in to a connector, e.g. plaud")
+    connect_p.add_argument("name")
+    connect_p.add_argument("--no-browser", action="store_true", help="print the link only")
+    connect_p.add_argument("--forget", action="store_true", help="remove the stored sign-in")
+    connect_p.set_defaults(func=_cmd_connect)
     sub.add_parser("roles", help="model per role, as JSON").set_defaults(func=_cmd_roles)
     sub.add_parser("audit-verify", help="check the audit log hash chain").set_defaults(
         func=_cmd_audit_verify)

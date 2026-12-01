@@ -6,6 +6,7 @@ import asyncio
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
+from urllib.parse import urlparse
 
 import httpx
 
@@ -96,6 +97,21 @@ def run_checks(config_file: Path | None = None, db_path: Path | None = None) -> 
         checks.append(Check("database", "warn", f"{db_file} not created yet (starts on first run)"))
 
     checks.extend(asyncio.run(_model_checks(cfg)))
+    for name, ccfg in cfg.connectors.mcp.items():
+        host = urlparse(ccfg.url).hostname or ""
+        if host not in cfg.network.all_hosts():
+            checks.append(Check(f"connector:{name}", "fail",
+                                f"{host} is not in [network] extra_hosts"))
+            continue
+        try:
+            from mimir.connectors.mcp.oauth import TokenManager
+            from mimir.platform.credentials import KeyringStore
+
+            connected = TokenManager(name, KeyringStore()).has_refresh_token()
+        except Exception:
+            connected = False
+        checks.append(Check(f"connector:{name}", "ok" if connected else "warn",
+                            "signed in" if connected else f"not signed in: `mimir connect {name}`"))
     checks.append(_allowlist_self_test(cfg))
     return checks
 

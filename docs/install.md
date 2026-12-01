@@ -31,7 +31,10 @@ powershell -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\Programs\Mimir\insta
 ```
 Score them on Mimir's own tasks with `uv run python evals/run.py` (from a dev checkout).
 
-## 5. Check
+## 5. Plaud
+See `docs/plaud.md`.
+
+## 6. Check
 `%LOCALAPPDATA%\Programs\Mimir\.venv\Scripts\mimir.exe doctor` must show no FAIL lines.
 Then open **Mimir** from the Start menu.
 

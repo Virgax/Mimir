@@ -346,8 +346,7 @@ class Runner:
     # ---- helpers --------------------------------------------------------------------
 
     def _toolset(self, agent: AgentDefinition, state: _State) -> list[Tool]:
-        available = [n for n in agent.tools if self.registry.get(n) is not None]
-        tools = self.registry.select(available, max_tier=agent.max_tier)
+        tools = self.registry.select(agent.tools, max_tier=agent.max_tier)
         result = []
         for tool in tools:
             if tool.user_only and (state.unattended or state.read_untrusted or state.depth > 0):

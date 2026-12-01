@@ -61,6 +61,7 @@ def create_app(mimir: Mimir, token: str, *, start_scheduler: bool = True) -> Fas
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        await mimir.load_connectors()
         if start_scheduler:
             mimir.scheduler.start()
         mimir.audit.record("system", "service.started", "ok", detail={"version": __version__})
@@ -214,6 +215,10 @@ def create_app(mimir: Mimir, token: str, *, start_scheduler: bool = True) -> Fas
             raise HTTPException(400, str(exc)) from exc
         mimir.scheduler.sync()
         return {"status": "deleted"}
+
+    @app.get("/api/connectors", dependencies=api)
+    async def connectors() -> dict[str, Any]:
+        return mimir.connector_status
 
     @app.get("/api/tools", dependencies=api)
     async def tools() -> list[dict[str, Any]]:

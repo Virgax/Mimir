@@ -8,6 +8,7 @@ Mimir is a local personal AI assistant ("Jarvis-style") for one executive at Air
 > - Permission tiers: Mimir announces its plan before acting, and asks to be trusted with a tier 2 category after **3** approved runs; the user can also grant trust directly. Tier 3 is never trusted (ADR 0005).
 > - The service runs as a per-user logon task, not a Windows service (ADR 0008).
 > - Delivery: a GitHub release zip with a PowerShell installer; models are pulled from Hugging Face or the Ollama library at setup only (ADR 0010).
+> - **Plaud:** full integration approved. Mimir reads recordings, transcripts and summaries through Plaud's official MCP server with OAuth; its hosts join the allowlist. This replaces "Mimir does not call the Plaud cloud" in 7.4 (ADR 0011).
 > - The Mac Studio (phase 5) is also intended for agent workloads such as OpenClaw. Any such agent reaches the user's data only through Mimir's API, under the same approvals and audit log. Section 2.1 must be reworded before inference runs off the laptop.
 
 This file is the full starting context. Read all of it before writing code. Your first job is described in section 15.

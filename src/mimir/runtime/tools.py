@@ -140,13 +140,23 @@ class ToolRegistry:
     def names(self) -> list[str]:
         return sorted(self._tools)
 
+    def expand(self, names: Iterable[str]) -> list[str]:
+        """Resolve names; 'plaud.*' means every tool registered under 'plaud.'.
+        Unknown names are dropped (a connector may be offline)."""
+        result: list[str] = []
+        for name in names:
+            if name.endswith(".*"):
+                prefix = name[:-1]
+                result.extend(n for n in sorted(self._tools) if n.startswith(prefix))
+            elif name in self._tools:
+                result.append(name)
+        return list(dict.fromkeys(result))
+
     def select(self, names: Iterable[str], *, max_tier: Tier) -> list[Tool]:
         """Focused toolset for one run: only the named tools, never above max_tier."""
         chosen = []
-        for name in names:
-            tool = self._tools.get(name)
-            if tool is None:
-                raise KeyError(f"unknown tool {name}")
+        for name in self.expand(names):
+            tool = self._tools[name]
             if tool.tier <= max_tier:
                 chosen.append(tool)
         return chosen

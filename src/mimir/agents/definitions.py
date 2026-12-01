@@ -101,7 +101,7 @@ def builtin_definitions() -> list[AgentDefinition]:
                 "Delegate to an existing agent with agents.run when it fits the request."
             ),
             tools=["system.time", "agents.list", "agents.run", "agents.create",
-                   "agents.update", "agents.delete", "trust.request"],
+                   "agents.update", "agents.delete", "trust.request", "plaud.*"],
             max_tier=Tier.ACT,
             model_role="agent",
         ),
@@ -139,7 +139,7 @@ def builtin_definitions() -> list[AgentDefinition]:
                 "Find promises the user made and promises owed to him in mail, chats and "
                 "transcripts. Record who, what, due date and source. Remind before due dates."
             ),
-            tools=["system.time"],
+            tools=["system.time", "plaud.*"],
             max_tier=Tier.DRAFT,
             schedule=Schedule(cron="0 */2 * * *"),
             model_role="classifier",
@@ -152,7 +152,7 @@ def builtin_definitions() -> list[AgentDefinition]:
                 "Shortly before each meeting, gather context: attendees, last decisions, open "
                 "items and relevant files. Cite every item."
             ),
-            tools=["system.time"],
+            tools=["system.time", "plaud.*"],
             max_tier=Tier.READ,
             schedule=Schedule(cron="*/15 7-19 * * 1-5"),
             background=True,

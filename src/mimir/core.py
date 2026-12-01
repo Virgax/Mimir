@@ -14,8 +14,11 @@ from mimir import paths
 from mimir.agents.core_tools import build_core_tools
 from mimir.agents.definitions import ORCHESTRATOR_ID, AgentDefinition, AgentStore
 from mimir.agents.scheduler import AgentScheduler
+from mimir.connectors.mcp.bridge import McpConnector
 from mimir.memory.db import Database
 from mimir.models.gateway import ModelGateway
+from mimir.net import allowlist
+from mimir.platform.credentials import CredentialStore
 from mimir.runtime.approvals import ApprovalPolicy
 from mimir.runtime.audit import AuditLog
 from mimir.runtime.runner import Runner, RunOutcome
@@ -41,6 +44,8 @@ class Mimir:
         db_path: str | None = None,
         model_transport: httpx.AsyncBaseTransport | None = None,
         extra_tools: list[Tool] | None = None,
+        credential_store: CredentialStore | None = None,
+        connector_transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         self.cfg = cfg
         self.db = Database(db_path or str(paths.database_path()))
@@ -66,6 +71,39 @@ class Mimir:
             default_language=cfg.language.default, timezone=cfg.user.timezone,
         )
         self.agents.install_builtins()
+        self.connectors: dict[str, McpConnector] = {}
+        self.connector_status: dict[str, Any] = {}
+        enabled = {n: c for n, c in cfg.connectors.mcp.items() if c.enabled}
+        if enabled:
+            from mimir.platform.credentials import default_store
+
+            store = credential_store or default_store()
+            self._connector_http = allowlist.make_async_client(
+                allowlist.from_config(cfg), transport=connector_transport, timeout=60.0)
+            for name, ccfg in enabled.items():
+                self.connectors[name] = McpConnector(name, ccfg, self._connector_http, store)
+
+    async def load_connectors(self) -> dict[str, Any]:
+        """Register each connected server's tools. A failing connector never blocks start-up."""
+        for name, conn in self.connectors.items():
+            if not conn.connected:
+                self.connector_status[name] = {"connected": False,
+                                               "detail": f"run `mimir connect {name}`"}
+                continue
+            try:
+                tools = await conn.tools()
+            except Exception as exc:  # offline, expired sign-in, host not allowlisted...
+                self.connector_status[name] = {"connected": True, "error": str(exc)[:300]}
+                self.audit.record("system", "connector.failed", "error", target=name,
+                                  detail={"error": type(exc).__name__})
+                continue
+            for tool in tools:
+                if self.registry.get(tool.name) is None:
+                    self.registry.register(tool)
+            self.connector_status[name] = {"connected": True, "tools": [t.name for t in tools]}
+            self.audit.record("system", "connector.loaded", "ok", target=name,
+                              detail={"tools": len(tools)})
+        return self.connector_status
 
     # ---- chat with the orchestrator ------------------------------------------------------
 
@@ -133,4 +171,6 @@ class Mimir:
     async def aclose(self) -> None:
         self.scheduler.shutdown()
         await self.gateway.aclose()
+        if self.connectors:
+            await self._connector_http.aclose()
         self.db.close()

@@ -118,6 +118,43 @@ class RuntimeConfig(_Strict):
     max_subagent_depth: int = Field(default=1, ge=0, le=1)
 
 
+class McpConnectorConfig(_Strict):
+    """A remote MCP server, e.g. Plaud (ADR 0011). Its hosts must also be in network.extra_hosts."""
+
+    enabled: bool = True
+    url: str
+    # Tier given to every tool from this server. Default 2: each call needs approval.
+    tier: int = Field(default=2, ge=0, le=3)
+    # Only these tools are used (empty = all the server offers).
+    allow_tools: list[str] = Field(default_factory=list)
+    # Pre-registered OAuth client id; when absent Mimir registers itself dynamically.
+    client_id: str | None = None
+    redirect_port: int = Field(default=8766, ge=1024, le=65535)
+    scopes: list[str] = Field(default_factory=list)
+
+    @field_validator("url")
+    @classmethod
+    def _https(cls, value: str) -> str:
+        parsed = urlparse(value)
+        if parsed.scheme != "https" or not parsed.hostname:
+            raise ValueError("MCP server url must be https")
+        return value
+
+
+class ConnectorsConfig(_Strict):
+    mcp: dict[str, McpConnectorConfig] = Field(default_factory=dict)
+
+    @field_validator("mcp")
+    @classmethod
+    def _names(cls, value: dict[str, McpConnectorConfig]) -> dict[str, McpConnectorConfig]:
+        import re
+
+        for name in value:
+            if not re.fullmatch(r"[a-z][a-z0-9_]{1,30}", name):
+                raise ValueError(f"connector name {name!r}: lowercase letters, digits, _")
+        return value
+
+
 class MimirConfig(_Strict):
     service: ServiceConfig = Field(default_factory=ServiceConfig)
     language: LanguageConfig = Field(default_factory=LanguageConfig)
@@ -125,6 +162,7 @@ class MimirConfig(_Strict):
     network: NetworkConfig = Field(default_factory=NetworkConfig)
     models: ModelsConfig = Field(default_factory=ModelsConfig)
     runtime: RuntimeConfig = Field(default_factory=RuntimeConfig)
+    connectors: ConnectorsConfig = Field(default_factory=ConnectorsConfig)
 
 
 def load(path: Path | None = None) -> MimirConfig:
@@ -167,6 +205,12 @@ embed = "bge-m3"
 [runtime]
 max_steps = 12
 trust_threshold = 3
+
+# Plaud (ADR 0011). Fill in the MCP server URL from Plaud's MCP documentation, add the
+# server and sign-in hosts to [network] extra_hosts, then run `mimir connect plaud`.
+# [connectors.mcp.plaud]
+# url = "https://<plaud-mcp-host>/<path>"
+# tier = 0          # read-only: Plaud's MCP cannot record or edit
 """
 
 
