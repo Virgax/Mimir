@@ -161,6 +161,27 @@ class SkillsConfig(_Strict):
     extra_dirs: list[str] = Field(default_factory=list)
 
 
+class ImproveConfig(_Strict):
+    """Improvement requests filed as GitHub issues (ADR 0013). Off until configured."""
+
+    enabled: bool = False
+    repo: str | None = None  # "owner/name"
+    label: str = "mimir-request"
+    max_per_day: int = Field(default=10, ge=1, le=50)
+    # Extra words to remove from requests before they leave the machine (e.g. people's
+    # names). Kept in this local file only.
+    redact_terms: list[str] = Field(default_factory=list)
+
+    @field_validator("repo")
+    @classmethod
+    def _repo(cls, value: str | None) -> str | None:
+        import re
+
+        if value is not None and not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", value):
+            raise ValueError("improve.repo must look like owner/name")
+        return value
+
+
 class MimirConfig(_Strict):
     service: ServiceConfig = Field(default_factory=ServiceConfig)
     language: LanguageConfig = Field(default_factory=LanguageConfig)
@@ -170,6 +191,7 @@ class MimirConfig(_Strict):
     runtime: RuntimeConfig = Field(default_factory=RuntimeConfig)
     connectors: ConnectorsConfig = Field(default_factory=ConnectorsConfig)
     skills: SkillsConfig = Field(default_factory=SkillsConfig)
+    improve: ImproveConfig = Field(default_factory=ImproveConfig)
 
 
 def load(path: Path | None = None) -> MimirConfig:
@@ -212,6 +234,13 @@ embed = "bge-m3"
 [runtime]
 max_steps = 12
 trust_threshold = 3
+
+# Improvement requests to the developers (ADR 0013). Also add "api.github.com" to
+# [network] extra_hosts, then run `mimir github-token`.
+# [improve]
+# enabled = true
+# repo = "owner/name"
+# redact_terms = []   # names to remove from requests, e.g. colleagues and clients
 
 # Plaud (ADR 0011). Fill in the MCP server URL from Plaud's MCP documentation, add the
 # server and sign-in hosts to [network] extra_hosts, then run `mimir connect plaud`.

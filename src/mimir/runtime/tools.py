@@ -59,6 +59,9 @@ class Tool:
     user_only: bool = False
     # Always ask, even after trust is earned (agent definitions, trust changes).
     always_confirm: bool = False
+    # Rewrites validated arguments before approval (e.g. removing personal data), so the
+    # payload the user approves is exactly the payload the tool receives.
+    prepare: Callable[[dict[str, Any]], dict[str, Any]] | None = None
 
     def __post_init__(self) -> None:
         jsonschema.Draft202012Validator.check_schema(self.parameters)

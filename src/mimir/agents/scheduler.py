@@ -38,7 +38,7 @@ class AgentScheduler:
             d.id: d for d, enabled, _ in self._store.list() if enabled and d.schedule
         }
         for job in self._scheduler.get_jobs():
-            if job.id not in wanted:
+            if job.id not in wanted and not job.id.startswith("system:"):
                 job.remove()
         for agent_id, definition in wanted.items():
             assert definition.schedule is not None
@@ -51,6 +51,20 @@ class AgentScheduler:
                 # Run once on wake if the laptop slept through the slot (up to 6 hours late).
                 misfire_grace_time=6 * 3600 if definition.schedule.catch_up else 60,
             )
+
+    def add_system_job(self, job_id: str, fn: Callable[[], Awaitable[Any]], hours: float
+                       ) -> None:
+        """A recurring internal job (not an agent), e.g. refreshing request status."""
+        from apscheduler.triggers.interval import IntervalTrigger
+
+        async def run() -> None:
+            try:
+                await fn()
+            except Exception:
+                log.exception("system job %s failed", job_id)
+
+        self._scheduler.add_job(run, IntervalTrigger(hours=hours), id=f"system:{job_id}",
+                                replace_existing=True, coalesce=True, max_instances=1)
 
     def next_runs(self) -> dict[str, str]:
         result = {}

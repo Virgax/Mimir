@@ -236,6 +236,8 @@ class Runner:
                 continue
             try:
                 args = tool.validate(call.arguments)
+                if tool.prepare is not None:
+                    args = tool.validate(tool.prepare(args))
             except ToolArgumentError as exc:
                 if self._failed(state, call, f"{exc}. Fix the arguments and try again."):
                     self._stop(outcome, state, lang, f"invalid arguments for {tool.name}")

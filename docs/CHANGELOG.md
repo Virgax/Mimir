@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Self-improvement loop: Victor's requests become redacted, confirmed GitHub issues;
+  status (in progress, available in vX) is read back and shown (ADR 0013).
 - Agent Skills (SKILL.md) support: bundled, installed and user skills, loaded on demand;
   `skills.create` with confirmation; four starter skills (ADR 0012).
 - Plaud integration through a generic remote-MCP connector: OAuth with PKCE and dynamic

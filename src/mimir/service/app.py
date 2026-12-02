@@ -216,6 +216,28 @@ def create_app(mimir: Mimir, token: str, *, start_scheduler: bool = True) -> Fas
         mimir.scheduler.sync()
         return {"status": "deleted"}
 
+    @app.get("/api/requests", dependencies=api)
+    async def requests() -> dict[str, Any]:
+        if mimir.improve is None:
+            return {"enabled": False, "requests": []}
+        return {"enabled": True, "requests": mimir.improve.all()}
+
+    @app.post("/api/requests/sync", dependencies=api)
+    async def requests_sync() -> dict[str, Any]:
+        if mimir.improve is None:
+            raise HTTPException(404, "improvement requests are not configured")
+        try:
+            changed = await mimir.improve.sync()
+        except Exception as exc:
+            raise HTTPException(502, f"could not reach GitHub: {type(exc).__name__}") from exc
+        return {"changed": changed, "requests": mimir.improve.all()}
+
+    @app.post("/api/requests/seen", dependencies=api)
+    async def requests_seen() -> dict[str, str]:
+        if mimir.improve is not None:
+            mimir.improve.mark_seen()
+        return {"status": "ok"}
+
     @app.get("/api/skills", dependencies=api)
     async def skills() -> dict[str, Any]:
         if mimir.skills is None:

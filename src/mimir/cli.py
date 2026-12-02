@@ -100,6 +100,49 @@ def _cmd_connect(args: argparse.Namespace) -> int:
     return asyncio.run(run())
 
 
+def _cmd_github_token(args: argparse.Namespace) -> int:
+    """Store (or remove) the GitHub token for improvement requests. Never echoed or logged."""
+    import asyncio
+    import getpass
+
+    from mimir import config
+    from mimir.improve.github import API, TOKEN_NAME, _headers
+    from mimir.net import allowlist
+    from mimir.platform.credentials import default_store
+
+    store = default_store()
+    if args.forget:
+        store.delete(TOKEN_NAME)
+        print("GitHub token removed from the credential store.")
+        return 0
+    cfg = config.load()
+    if not cfg.improve.repo:
+        print("Set [improve] repo = \"owner/name\" in config first.")
+        return 1
+    token = getpass.getpass("Fine-grained GitHub token (Issues read/write on "
+                            f"{cfg.improve.repo} only): ").strip()
+    if not token:
+        print("No token entered.")
+        return 1
+
+    async def check() -> int:
+        async with allowlist.make_async_client(allowlist.from_config(cfg)) as http:
+            try:
+                resp = await http.get(f"{API}/repos/{cfg.improve.repo}", headers=_headers(token))
+            except allowlist.HostNotAllowedError:
+                print("Blocked: add api.github.com to [network] extra_hosts first.")
+                return 1
+        if resp.status_code != 200:
+            print(f"GitHub did not accept the token for {cfg.improve.repo} "
+                  f"({resp.status_code}). Nothing was saved.")
+            return 1
+        store.set(TOKEN_NAME, token)
+        print("Token verified and stored in the OS credential store.")
+        return 0
+
+    return asyncio.run(check())
+
+
 def _cmd_roles(args: argparse.Namespace) -> int:
     from mimir import config
 
@@ -133,6 +176,9 @@ def main(argv: list[str] | None = None) -> int:
     connect_p.add_argument("--no-browser", action="store_true", help="print the link only")
     connect_p.add_argument("--forget", action="store_true", help="remove the stored sign-in")
     connect_p.set_defaults(func=_cmd_connect)
+    gh_p = sub.add_parser("github-token", help="store the token for improvement requests")
+    gh_p.add_argument("--forget", action="store_true", help="remove the stored token")
+    gh_p.set_defaults(func=_cmd_github_token)
     sub.add_parser("roles", help="model per role, as JSON").set_defaults(func=_cmd_roles)
     sub.add_parser("audit-verify", help="check the audit log hash chain").set_defaults(
         func=_cmd_audit_verify)

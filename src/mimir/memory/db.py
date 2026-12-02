@@ -96,6 +96,20 @@ MIGRATIONS: list[str] = [
         updated_at      TEXT NOT NULL
     );
     """,
+    # 4: improvement requests filed to GitHub (ADR 0013).
+    """
+    CREATE TABLE improvement_requests (
+        id            TEXT PRIMARY KEY,
+        title         TEXT NOT NULL,
+        issue_number  INTEGER,
+        issue_url     TEXT,
+        status        TEXT NOT NULL,        -- sent, in_progress, released, closed
+        released_in   TEXT,
+        seen          INTEGER NOT NULL DEFAULT 1,  -- 0: status changed, not yet seen
+        created_at    TEXT NOT NULL,
+        updated_at    TEXT NOT NULL
+    );
+    """,
 ]
 
 

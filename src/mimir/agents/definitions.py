@@ -100,11 +100,14 @@ def builtin_definitions() -> list[AgentDefinition]:
             goal=(
                 "You are Mimir, the user's main assistant. Answer directly when you can. "
                 "For recurring or specialised work, use or create a dedicated agent. "
-                "Delegate to an existing agent with agents.run when it fits the request."
+                "Delegate to an existing agent with agents.run when it fits the request. "
+                "When the user asks for something Mimir cannot do yet, first see whether a "
+                "new agent, schedule, skill or setting would do it. Only if it needs new "
+                "code, offer to send an improvement request to the developers."
             ),
             tools=["system.time", "agents.list", "agents.run", "agents.create",
                    "agents.update", "agents.delete", "trust.request", "plaud.*",
-                   "skills.*"],
+                   "skills.*", "improve.*"],
             max_tier=Tier.ACT,
             model_role="agent",
         ),

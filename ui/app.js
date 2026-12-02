@@ -27,6 +27,11 @@ const STRINGS = {
     "skills.help": "Reusable instructions Mimir and your agents follow, such as your email style or a memo template. Ask Mimir to create one: \"Save a skill for how I reply to suppliers.\"",
     "skills.bundled": "included", "skills.user": "yours", "skills.extra": "installed",
     "skills.scripts": "has scripts (not run yet)", "skills.invalid": "Could not load",
+    "requests.title": "Your requests to the developers",
+    "requests.help": "When you ask for something Mimir cannot do yet, it can send a request to its developers. You approve every request first, and personal details are removed.",
+    "requests.none": "No requests yet. Ask Mimir for something it can't do and it will offer to send one.",
+    "requests.sent": "Sent", "requests.in_progress": "Being built", "requests.released": "Available",
+    "requests.closed": "Closed", "requests.new": "new", "requests.in": "in {v}",
     "activity.title": "Recent runs", "audit.title": "Audit log", "audit.time": "Time",
     "audit.actor": "Who", "audit.action": "Action", "audit.target": "Target",
     "audit.outcome": "Outcome", "audit.ok": "The audit log is intact.",
@@ -57,6 +62,11 @@ const STRINGS = {
     "skills.help": "Des consignes réutilisables que Mimir et vos agents suivent, comme votre style de courriel ou un modèle de note. Demandez à Mimir d'en créer une : « Enregistre une compétence pour mes réponses aux fournisseurs. »",
     "skills.bundled": "incluse", "skills.user": "la vôtre", "skills.extra": "installée",
     "skills.scripts": "contient des scripts (pas encore exécutés)", "skills.invalid": "Chargement impossible",
+    "requests.title": "Vos demandes aux développeurs",
+    "requests.help": "Quand vous demandez quelque chose que Mimir ne sait pas encore faire, il peut envoyer une demande à ses développeurs. Vous validez chaque demande, et les informations personnelles sont retirées.",
+    "requests.none": "Aucune demande pour l'instant. Demandez à Mimir quelque chose qu'il ne sait pas faire et il proposera d'en envoyer une.",
+    "requests.sent": "Envoyée", "requests.in_progress": "En cours", "requests.released": "Disponible",
+    "requests.closed": "Fermée", "requests.new": "nouveau", "requests.in": "dans {v}",
     "activity.title": "Exécutions récentes", "audit.title": "Journal d'audit",
     "audit.time": "Heure", "audit.actor": "Qui", "audit.action": "Action",
     "audit.target": "Cible", "audit.outcome": "Résultat",
@@ -316,6 +326,23 @@ async function refreshSkills() {
   document.getElementById("skill-list").replaceChildren(...cards, ...errors);
 }
 
+async function refreshRequests() {
+  const data = await api("GET", "/api/requests").catch(() => ({ enabled: false, requests: [] }));
+  const section = document.getElementById("requests-section");
+  section.classList.toggle("hidden", !data.enabled);
+  if (!data.enabled) return;
+  const items = data.requests.map((r) => el("div", { class: "card" },
+    el("div", { class: "row" }, el("strong", {}, r.title),
+      el("span", {},
+        r.seen ? null : el("span", { class: "pill" }, t("requests.new")),
+        el("span", { class: "pill" }, t(`requests.${r.status}`) +
+          (r.released_in ? " " + t("requests.in", { v: r.released_in }) : "")))),
+    el("div", { class: "muted" }, r.updated_at)));
+  document.getElementById("request-list").replaceChildren(...(items.length ? items
+    : [el("p", { class: "muted" }, t("requests.none"))]));
+  if (data.requests.some((r) => !r.seen)) api("POST", "/api/requests/seen").catch(() => {});
+}
+
 async function refreshRuns() {
   const runs = await api("GET", "/api/runs").catch(() => []);
   document.getElementById("run-list").replaceChildren(...runs.map((r) => el("div",
@@ -336,7 +363,8 @@ async function refreshAudit() {
 }
 
 const loaders = { approvals: () => { refreshApprovals(); refreshTrust(); },
-  agents: () => { refreshAgents(); refreshSkills(); }, activity: refreshRuns,
+  agents: () => { refreshAgents(); refreshSkills(); refreshRequests(); },
+  activity: refreshRuns,
   audit: refreshAudit };
 
 function activate(tab) {

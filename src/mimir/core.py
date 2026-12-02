@@ -16,6 +16,7 @@ from mimir.agents.core_tools import build_core_tools
 from mimir.agents.definitions import ORCHESTRATOR_ID, AgentDefinition, AgentStore
 from mimir.agents.scheduler import AgentScheduler
 from mimir.connectors.mcp.bridge import McpConnector
+from mimir.improve.service import ImprovementService
 from mimir.memory.db import Database
 from mimir.models.gateway import ModelGateway
 from mimir.net import allowlist
@@ -51,6 +52,8 @@ class Mimir:
         connector_transport: httpx.AsyncBaseTransport | None = None,
         skill_folders: list[tuple[Source, Path]] | None = None,
         user_skills_dir: Path | None = None,
+        improve_store: CredentialStore | None = None,
+        improve_transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         self.cfg = cfg
         self.db = Database(db_path or str(paths.database_path()))
@@ -76,6 +79,18 @@ class Mimir:
             self.skills = SkillLibrary(folders, user_dir=user_dir)
             for tool in build_skill_tools(self.skills, self.agents):
                 self.registry.register(tool)
+        self.improve: ImprovementService | None = None
+        if cfg.improve.enabled:
+            from mimir.platform.credentials import default_store
+
+            self._improve_http = allowlist.make_async_client(
+                allowlist.from_config(cfg), transport=improve_transport, timeout=30.0)
+            self.improve = ImprovementService(
+                cfg.improve, self.db, self.audit, self._improve_http,
+                improve_store or credential_store or default_store())
+            for tool in self.improve.tools():
+                self.registry.register(tool)
+            self.scheduler.add_system_job("improve-sync", self.improve.sync, hours=6)
         for tool in extra_tools or []:
             self.registry.register(tool)
         self.runner = Runner(
@@ -190,4 +205,6 @@ class Mimir:
         await self.gateway.aclose()
         if self.connectors:
             await self._connector_http.aclose()
+        if self.improve is not None:
+            await self._improve_http.aclose()
         self.db.close()

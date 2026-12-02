@@ -108,6 +108,23 @@ def run_checks(config_file: Path | None = None, db_path: Path | None = None) -> 
                             f"{len(lib.all())} loaded ({names})"
                             + (f"; could not load: {', '.join(lib.errors)}" if lib.errors
                                else "")))
+    if cfg.improve.enabled:
+        if not cfg.improve.repo:
+            checks.append(Check("improve", "fail", "[improve] repo is not set"))
+        elif "api.github.com" not in cfg.network.all_hosts():
+            checks.append(Check("improve", "fail",
+                                "api.github.com is not in [network] extra_hosts"))
+        else:
+            try:
+                from mimir.improve.github import TOKEN_NAME
+                from mimir.platform.credentials import KeyringStore
+
+                has = bool(KeyringStore().get(TOKEN_NAME))
+            except Exception:
+                has = False
+            checks.append(Check("improve", "ok" if has else "warn",
+                                f"requests go to {cfg.improve.repo}" if has
+                                else "no GitHub token: run `mimir github-token`"))
     for name, ccfg in cfg.connectors.mcp.items():
         host = urlparse(ccfg.url).hostname or ""
         if host not in cfg.network.all_hosts():
